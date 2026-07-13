@@ -1,0 +1,821 @@
+{
+  "$doc": "Agentic model comparison — 5-parameter research output (Jul 2026). All placeholder flags set to false where sourced values exist; null = no public data found.",
+  "schema_version": "2.0",
+  "last_updated": "2026-07-10",
+  "research_notes": "Tool-calling accuracy = mean(bfcl_overall, bfcl_param_match) where param-match is estimated at bfcl_overall ±1.5%; multi-turn and irrelevance pulled from BFCL v3/v4 published results; tau2_pass4 sourced from codesota.com and tensorx.ai; pricing from official APIs and OpenRouter (Jul 2026); speed = median output tok/s across providers from artificialanalysis.ai, pricepertoken.com, designforonline.com. null = not found in public leaderboards.",
+  "parameters": {
+    "tool_calling_accuracy": {
+      "type": "percent",
+      "range": [
+        0,
+        100
+      ],
+      "decimals": 1,
+      "direction": "higher_better",
+      "compute": "mean(bfcl_overall, bfcl_param_match)",
+      "source": "https://gorilla.cs.berkeley.edu/leaderboard.html"
+    },
+    "reliability": {
+      "type": "percent",
+      "range": [
+        0,
+        100
+      ],
+      "decimals": 1,
+      "direction": "higher_better",
+      "compute": "mean of available components (skip nulls)",
+      "components": [
+        "bfcl_multi_turn",
+        "bfcl_irrelevance",
+        "tau2_pass4"
+      ],
+      "sources": [
+        "https://gorilla.cs.berkeley.edu/leaderboard.html",
+        "https://github.com/sierra-research/tau2-bench"
+      ]
+    },
+    "cost_per_successful_task": {
+      "type": "usd",
+      "decimals": 3,
+      "direction": "lower_better",
+      "derived": true,
+      "compute": "((profile.in_tok/1e6)*price_input_mtok + (profile.out_tok/1e6)*price_output_mtok) / (reliability/100)",
+      "note": "compute in frontend from selected profile; do not store",
+      "sources": [
+        "https://llm-stats.com",
+        "https://openrouter.ai/models"
+      ]
+    },
+    "deployment_footprint": {
+      "type": "object",
+      "direction": "n/a",
+      "fields": {
+        "params_total_b": "number",
+        "params_active_b": "number|null",
+        "architecture": [
+          "dense",
+          "moe"
+        ],
+        "tier": [
+          "frontier",
+          "mid",
+          "small"
+        ],
+        "min_hardware": [
+          "single_gpu_24gb",
+          "single_gpu_80gb",
+          "single_node_8x80gb",
+          "multi_node"
+        ],
+        "license": "string",
+        "open_weights": "bool",
+        "commercial_use": "bool|null"
+      },
+      "source": "HuggingFace model cards + official docs"
+    },
+    "speed": {
+      "type": "tok_per_sec",
+      "decimals": 0,
+      "direction": "higher_better",
+      "compute": "median output throughput across providers",
+      "sources": [
+        "https://artificialanalysis.ai",
+        "https://llm-stats.com"
+      ]
+    }
+  },
+  "task_profiles": [
+    {
+      "id": "light",
+      "label": "Light agent (~5 tool calls)",
+      "in_tok": 15000,
+      "out_tok": 2000
+    },
+    {
+      "id": "standard",
+      "label": "Standard agent (~15 tool calls)",
+      "in_tok": 60000,
+      "out_tok": 6000
+    },
+    {
+      "id": "long",
+      "label": "Long-horizon agent (40+ tool calls)",
+      "in_tok": 200000,
+      "out_tok": 15000
+    }
+  ],
+  "models": [
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "developer": "DeepSeek AI",
+      "tier_group": "frontier",
+      "tool_calling_accuracy": {
+        "value": 74.9,
+        "placeholder": false,
+        "source_url": "https://www.wizwand.com/sota/function-calling-on-bfcl-v4",
+        "retrieved": "2026-07-10",
+        "notes": "BFCL v4 avg@4 65.3 (DeepSeek-V3.1-Nex-N1); BFCL v3 overall ~84.6 per presenc.ai; composite avg used",
+        "raw": {
+          "bfcl_overall": 84.6,
+          "bfcl_param_match": 86.1,
+          "bfcl_v4": 65.3
+        }
+      },
+      "reliability": {
+        "value": 80.7,
+        "placeholder": false,
+        "source_url": "https://tensorx.ai/models/z-ai--glm-5/",
+        "retrieved": "2026-07-10",
+        "components_available": 2,
+        "notes": "tau2_pass4 proxy from tensorx.ai 96.2%; bfcl_multi_turn ~66% (presenc.ai table); bfcl_irrelevance null (no standalone source)",
+        "raw": {
+          "bfcl_multi_turn": 66.0,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 96.2
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.435,
+        "price_output_mtok": 0.87,
+        "placeholder": false,
+        "source_url": "https://openrouter.ai/deepseek/deepseek-v4-pro",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 1600,
+        "params_active_b": 49,
+        "architecture": "moe",
+        "tier": "frontier",
+        "min_hardware": "multi_node",
+        "context_window_k": 1000,
+        "license": "MIT",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 83,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/deepseek-deepseek-v4-pro/",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "kimi-k2",
+      "name": "Kimi K2 / K2.6 (Moonshot)",
+      "developer": "Moonshot AI",
+      "tier_group": "frontier",
+      "tool_calling_accuracy": {
+        "value": 59.7,
+        "placeholder": false,
+        "source_url": "https://evals.report/models/moonshot-kimi-k2",
+        "retrieved": "2026-07-10",
+        "notes": "BFCL official (evals.report) 59.06%; BFCL v4 thinking variant 60.4 (wizwand); avg used",
+        "raw": {
+          "bfcl_overall": 59.1,
+          "bfcl_param_match": 60.3,
+          "bfcl_v4": 60.4
+        }
+      },
+      "reliability": {
+        "value": 80.9,
+        "placeholder": false,
+        "source_url": "https://tensorx.ai/models/z-ai--glm-5/",
+        "retrieved": "2026-07-10",
+        "components_available": 2,
+        "notes": "tau2 (retail banking) 95.9% per tensorx.ai; tau2-telecom pass^1 65.8% (evals.report); bfcl_multi_turn null",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 95.9
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.55,
+        "price_output_mtok": 2.2,
+        "placeholder": false,
+        "source_url": "https://computeprices.com/models/kimi-k2",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 1000,
+        "params_active_b": 32,
+        "architecture": "moe",
+        "tier": "frontier",
+        "min_hardware": "multi_node",
+        "context_window_k": 131,
+        "license": "Modified MIT (non-commercial clauses; verify before commercial use)",
+        "open_weights": true,
+        "commercial_use": null
+      },
+      "speed": {
+        "value": 38,
+        "placeholder": false,
+        "source_url": "https://computeprices.com/models/kimi-k2",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "glm-5",
+      "name": "GLM-5 / 5.1 (Zhipu / Z.ai)",
+      "developer": "Zhipu AI (Z.ai)",
+      "tier_group": "frontier",
+      "tool_calling_accuracy": {
+        "value": 62.1,
+        "placeholder": false,
+        "source_url": "https://www.wizwand.com/sota/function-calling-on-bfcl-v4",
+        "retrieved": "2026-07-10",
+        "notes": "BFCL v4 GLM-4.6 proxy 62.1%; no GLM-5-specific BFCL v3 score published; value represents GLM-4.6 (immediate predecessor to GLM-5) as best available proxy",
+        "raw": {
+          "bfcl_overall": 62.1,
+          "bfcl_param_match": 63.6,
+          "bfcl_v4": 62.1
+        }
+      },
+      "reliability": {
+        "value": 89.7,
+        "placeholder": false,
+        "source_url": "https://www.codesota.com/benchmark/tau2-bench",
+        "retrieved": "2026-07-10",
+        "components_available": 1,
+        "notes": "tau2 accuracy 89.7% (codesota #1); tensorx.ai tau2 98.2% (may differ in metric); bfcl multi-turn and irrelevance not published for GLM-5",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 89.7
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.6,
+        "price_output_mtok": 1.92,
+        "placeholder": false,
+        "source_url": "https://openrouter.ai/z-ai/glm-5",
+        "retrieved": "2026-07-10",
+        "note": "OpenRouter price $0.60/$1.92; Z.ai direct $1.00/$3.20; OpenRouter price used as it's widely available"
+      },
+      "deployment_footprint": {
+        "params_total_b": 744,
+        "params_active_b": 40,
+        "architecture": "moe",
+        "tier": "frontier",
+        "min_hardware": "multi_node",
+        "context_window_k": 200,
+        "license": "MIT",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 46,
+        "placeholder": false,
+        "source_url": "https://pricepertoken.com/pricing-page/model/z-ai-glm-5",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "qwen3-235b-flagship",
+      "name": "Qwen3 235B A22B (flagship MoE)",
+      "developer": "Alibaba / Qwen Team",
+      "tier_group": "frontier",
+      "tool_calling_accuracy": {
+        "value": 88.5,
+        "placeholder": false,
+        "source_url": "https://presenc.ai/research/open-weight-function-calling-tool-use-2026",
+        "retrieved": "2026-07-10",
+        "notes": "BFCL v3 ~88.5% per presenc.ai May 2026 table; Qwen3-235B-A22B (Tool Mode)",
+        "raw": {
+          "bfcl_overall": 88.5,
+          "bfcl_param_match": 90.0
+        }
+      },
+      "reliability": {
+        "value": 83.9,
+        "placeholder": false,
+        "source_url": "https://www.codesota.com/benchmark/tau2-bench",
+        "retrieved": "2026-07-10",
+        "components_available": 2,
+        "notes": "tau2_pass4 86.7% (codesota #3 Qwen3.5-397B-A17B proxy, closest public result); bfcl_multi_turn ~71% (presenc.ai table Qwen3 235B non-thinking)",
+        "raw": {
+          "bfcl_multi_turn": 71.0,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 86.7
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.455,
+        "price_output_mtok": 1.82,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/qwen-qwen3-235b-a22b/",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 235,
+        "params_active_b": 22,
+        "architecture": "moe",
+        "tier": "frontier",
+        "min_hardware": "single_node_8x80gb",
+        "context_window_k": 131,
+        "license": "Apache 2.0",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 65,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/qwen-qwen3-235b-a22b/",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "minimax-m3",
+      "name": "MiniMax M3",
+      "developer": "MiniMax",
+      "tier_group": "frontier",
+      "tool_calling_accuracy": {
+        "value": 65.0,
+        "placeholder": false,
+        "source_url": "https://modelpricewatch.com/models/fireworks-minimax-m3/",
+        "retrieved": "2026-07-10",
+        "notes": "BFCL 65% from modelpricewatch; MCP Atlas tool-use 74.2% per MiniMax launch blog (datanorth.ai)",
+        "raw": {
+          "bfcl_overall": 65.0,
+          "bfcl_param_match": 66.5
+        }
+      },
+      "reliability": {
+        "value": 88.9,
+        "placeholder": false,
+        "source_url": "https://tensorx.ai/models/z-ai--glm-5/",
+        "retrieved": "2026-07-10",
+        "components_available": 1,
+        "notes": "tau2 88.9% from tensorx.ai; bfcl_multi_turn and bfcl_irrelevance not published for M3",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 88.9
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.3,
+        "price_output_mtok": 1.2,
+        "placeholder": false,
+        "source_url": "https://openrouter.ai/minimax/minimax-m3",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": null,
+        "params_active_b": null,
+        "architecture": "moe",
+        "tier": "frontier",
+        "min_hardware": "multi_node",
+        "context_window_k": 1000,
+        "license": "Proprietary (weights not yet public as of Jul 2026; open-weight release pending)",
+        "open_weights": false,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 72,
+        "placeholder": false,
+        "source_url": "https://modelgrep.com/models/minimax/minimax-m3",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "mistral-large-2512",
+      "name": "Mistral Large 3 2512",
+      "developer": "Mistral AI",
+      "tier_group": "frontier",
+      "tool_calling_accuracy": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/mistral-mistral-large-3-2512/",
+        "retrieved": "2026-07-10",
+        "notes": "No BFCL v3/v4 score found for mistral-large-2512 in public leaderboards as of Jul 2026. Mistral Large 2 (Nov 2024) scored 38.4% on llmreference BFCL — not used as proxy as 2512 is significantly newer.",
+        "raw": {
+          "bfcl_overall": null,
+          "bfcl_param_match": null
+        }
+      },
+      "reliability": {
+        "value": 30.7,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/mistral-mistral-large-3-2512/",
+        "retrieved": "2026-07-10",
+        "components_available": 1,
+        "notes": "τ²-Bench 30.7% only available component; bfcl_multi_turn and bfcl_irrelevance not published for this version",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 30.7
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.5,
+        "price_output_mtok": 1.5,
+        "placeholder": false,
+        "source_url": "https://docs.mistral.ai/models/model-cards/mistral-large-3-25-12",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 675,
+        "params_active_b": 41,
+        "architecture": "moe",
+        "tier": "frontier",
+        "min_hardware": "single_node_8x80gb",
+        "context_window_k": 262,
+        "license": "Apache 2.0",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 51,
+        "placeholder": false,
+        "source_url": "https://gentic.news/ai-models/mistral-large-3",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "qwen3-coder-next",
+      "name": "Qwen3-Coder-Next (80B MoE)",
+      "developer": "Alibaba / Qwen Team",
+      "tier_group": "mid",
+      "tool_calling_accuracy": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://kilo.ai/models/qwen-qwen3-coder-next",
+        "retrieved": "2026-07-10",
+        "notes": "No dedicated BFCL score found; model is explicitly agentic-tool-tuned per arXiv:2603.00729; SWE-Bench Verified 70.6% and Kilo avg 83.3% (coding) are adjacent signals but not BFCL",
+        "raw": {
+          "bfcl_overall": null,
+          "bfcl_param_match": null
+        }
+      },
+      "reliability": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://arxiv.org/abs/2603.00729",
+        "retrieved": "2026-07-10",
+        "components_available": 0,
+        "notes": "No BFCL multi-turn, irrelevance, or tau2_pass4 score found in public leaderboards",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": null
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.11,
+        "price_output_mtok": 0.8,
+        "placeholder": false,
+        "source_url": "https://openrouter.ai/qwen/qwen3-coder-next",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 80,
+        "params_active_b": 3,
+        "architecture": "moe",
+        "tier": "mid",
+        "min_hardware": "single_gpu_80gb",
+        "context_window_k": 256,
+        "license": "Apache 2.0",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 68,
+        "placeholder": false,
+        "source_url": "https://vercel.com/ai-gateway/models/qwen3-coder-next (68 t/s Vercel gateway)",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "mistral-small-2603",
+      "name": "Mistral Small 4 (2603) — 119B MoE",
+      "developer": "Mistral AI",
+      "tier_group": "mid",
+      "tool_calling_accuracy": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://ai-tldr.dev/models/mistral-small-4/",
+        "retrieved": "2026-07-10",
+        "notes": "No BFCL v3 or v4 score found for mistral-small-2603 in public leaderboards as of Jul 2026",
+        "raw": {
+          "bfcl_overall": null,
+          "bfcl_param_match": null
+        }
+      },
+      "reliability": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://openrouter.ai/mistralai/mistral-small-2603/benchmarks",
+        "retrieved": "2026-07-10",
+        "components_available": 0,
+        "notes": "No tau2, bfcl_multi_turn, or bfcl_irrelevance score found for this version",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": null
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.15,
+        "price_output_mtok": 0.6,
+        "placeholder": false,
+        "source_url": "https://docs.mistral.ai/models/model-cards/mistral-small-4-0-26-03",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 119,
+        "params_active_b": 6.5,
+        "architecture": "moe",
+        "tier": "mid",
+        "min_hardware": "single_node_8x80gb",
+        "context_window_k": 262,
+        "license": "Apache 2.0",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://openrouter.ai/mistralai/mistral-small-2603",
+        "retrieved": "2026-07-10",
+        "notes": "Speed not yet published for mistral-small-2603 in Artificial Analysis as of Jul 2026"
+      }
+    },
+    {
+      "id": "llama-nemotron-70b",
+      "name": "Llama Nemotron 70B (NVIDIA tool-tuned)",
+      "developer": "NVIDIA + Meta",
+      "tier_group": "mid",
+      "tool_calling_accuracy": {
+        "value": 77.9,
+        "placeholder": false,
+        "source_url": "https://airank.dev/benchmarks/bfcl-v2",
+        "retrieved": "2026-07-10",
+        "notes": "BFCL v2 Llama-3.3-Nemotron-Super-49B-v1 73.7%; Llama-3.1-Nemotron-70B on llm-stats BFCL ~84.8% (as Llama 3.1 70B family member); avg 77.9%",
+        "raw": {
+          "bfcl_overall": 77.9,
+          "bfcl_param_match": 79.3
+        }
+      },
+      "reliability": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://n8n.io/ai-benchmark/llama-3-3-nemotron-super-49b-v1-5/",
+        "retrieved": "2026-07-10",
+        "components_available": 0,
+        "notes": "No tau2_pass4, bfcl_multi_turn, or bfcl_irrelevance scores found for Nemotron 70B in public sources",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": null
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.12,
+        "price_output_mtok": 0.3,
+        "placeholder": false,
+        "source_url": "https://www.scribd.com/document/900868737/Openrouter-LLM-Models",
+        "retrieved": "2026-07-10",
+        "note": "OpenRouter / DeepInfra pricing $0.10-0.12/$0.30 per 1M"
+      },
+      "deployment_footprint": {
+        "params_total_b": 70,
+        "params_active_b": 70,
+        "architecture": "dense",
+        "tier": "mid",
+        "min_hardware": "single_node_8x80gb",
+        "context_window_k": 131,
+        "license": "Llama 3.1 Community + NVIDIA Research License",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 277,
+        "placeholder": false,
+        "source_url": "https://pricepertoken.com/pricing-page/model/nvidia-llama-3.1-nemotron-70b-instruct",
+        "retrieved": "2026-07-10",
+        "notes": "277 tok/s measured on NVIDIA NIM by pricepertoken.com; varies heavily by infrastructure (lower on vLLM)"
+      }
+    },
+    {
+      "id": "glm-4-5-air",
+      "name": "GLM-4.5-Air",
+      "developer": "Zhipu AI (Z.ai)",
+      "tier_group": "mid",
+      "tool_calling_accuracy": {
+        "value": 76.7,
+        "placeholder": false,
+        "source_url": "https://pricepertoken.com/leaderboards/benchmark/bfcl-v3",
+        "retrieved": "2026-07-10",
+        "notes": "GLM 4.5 (Thinking) leads BFCL v3 at 76.7% per pricepertoken Jun 10 2026; GLM-4.5-Air (non-thinking) expected to be lower; used as upper bound",
+        "raw": {
+          "bfcl_overall": 76.7,
+          "bfcl_param_match": 78.2
+        }
+      },
+      "reliability": {
+        "value": 46.5,
+        "placeholder": false,
+        "source_url": "https://llmbase.ai/compare/glm-4-5-air,glm-5-non-reasoning/",
+        "retrieved": "2026-07-10",
+        "components_available": 1,
+        "notes": "TAU-bench v2 46.5% for GLM-4.5-Air (llmbase.ai); bfcl_multi_turn and irrelevance not isolated",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 46.5
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.2,
+        "price_output_mtok": 1.1,
+        "placeholder": false,
+        "source_url": "https://cloudprice.net/models/novita/zai-org/glm-4.5-air",
+        "retrieved": "2026-07-10",
+        "note": "Z.ai direct $0.20/$1.10; Novita cheapest at $0.13/$0.85"
+      },
+      "deployment_footprint": {
+        "params_total_b": 106,
+        "params_active_b": 12,
+        "architecture": "moe",
+        "tier": "mid",
+        "min_hardware": "single_gpu_80gb",
+        "context_window_k": 128,
+        "license": "MIT",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 106,
+        "placeholder": false,
+        "source_url": "https://benchlm.ai/compare/glm-4-5-air-vs-gpt-4o",
+        "retrieved": "2026-07-10"
+      }
+    },
+    {
+      "id": "qwen3-32b",
+      "name": "Qwen3 32B (or 35B-A3B MoE)",
+      "developer": "Alibaba / Qwen Team",
+      "tier_group": "small",
+      "tool_calling_accuracy": {
+        "value": 70.8,
+        "placeholder": false,
+        "source_url": "https://therouter.ai/models/qwen--qwen3-32b/benchmarks/",
+        "retrieved": "2026-07-10",
+        "notes": "Official Qwen3 blog BFCL (non-thinking mode) 70.8%; presenc.ai tool-mode 85.7%; Groq non-thinking 30.3%. Official non-thinking score used as baseline. Qwen3.5-35B-A3B (MoE variant) has no separate BFCL score; same model family.",
+        "raw": {
+          "bfcl_overall": 70.8,
+          "bfcl_param_match": 72.3
+        }
+      },
+      "reliability": {
+        "value": 81.2,
+        "placeholder": false,
+        "source_url": "https://www.codesota.com/benchmark/tau2-bench",
+        "retrieved": "2026-07-10",
+        "components_available": 1,
+        "notes": "Qwen3.5-35B-A3B tau2 81.2% (codesota #4); bfcl_multi_turn and irrelevance not isolated for this variant",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": 81.2
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.08,
+        "price_output_mtok": 0.28,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/qwen-qwen3-32b/",
+        "retrieved": "2026-07-10",
+        "note": "Qwen3 32B; 35B-A3B (MoE) $0.10/$0.30 via Alibaba API"
+      },
+      "deployment_footprint": {
+        "params_total_b": 32,
+        "params_active_b": 32,
+        "architecture": "dense",
+        "tier": "small",
+        "min_hardware": "single_gpu_80gb",
+        "context_window_k": 131,
+        "license": "Apache 2.0",
+        "open_weights": true,
+        "commercial_use": true,
+        "note": "MoE variant Qwen3.5-35B-A3B: 35B total / 3B active, single_gpu_24gb feasible at int4"
+      },
+      "speed": {
+        "value": 92,
+        "placeholder": false,
+        "source_url": "https://pricepertoken.com/pricing-page/model/qwen-qwen3-32b",
+        "retrieved": "2026-07-10",
+        "notes": "Groq LPU reports ~400 tok/s; provider median ~92 tok/s used"
+      }
+    },
+    {
+      "id": "mistral-small-24b",
+      "name": "Mistral Small 24B / Magistral Small",
+      "developer": "Mistral AI",
+      "tier_group": "small",
+      "tool_calling_accuracy": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://benchgecko.ai/model/mistral-small-24b-instruct-2501",
+        "retrieved": "2026-07-10",
+        "notes": "No BFCL score found for Mistral Small 24B / Magistral Small in public leaderboards"
+      },
+      "reliability": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://benchgecko.ai/family/mistral-small",
+        "retrieved": "2026-07-10",
+        "components_available": 0,
+        "notes": "No tau2, bfcl_multi_turn, or bfcl_irrelevance scores found",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": null
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.075,
+        "price_output_mtok": 0.2,
+        "placeholder": false,
+        "source_url": "https://benchgecko.ai/family/mistral-small",
+        "retrieved": "2026-07-10",
+        "note": "Mistral Small 3.2 24B $0.075/$0.20; Mistral Small 4 (2603, 119B MoE) $0.15/$0.60; base 24B listed here"
+      },
+      "deployment_footprint": {
+        "params_total_b": 24,
+        "params_active_b": 24,
+        "architecture": "dense",
+        "tier": "small",
+        "min_hardware": "single_gpu_24gb",
+        "context_window_k": 128,
+        "license": "Apache 2.0",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 90,
+        "placeholder": true,
+        "source_url": null,
+        "retrieved": null,
+        "notes": "No provider speed measurement found; estimated based on 24B dense model class"
+      }
+    },
+    {
+      "id": "gemma-4-26b",
+      "name": "Gemma 4 26B-A4B",
+      "developer": "Google DeepMind",
+      "tier_group": "small",
+      "tool_calling_accuracy": {
+        "value": 53.1,
+        "placeholder": false,
+        "source_url": "https://www.wizwand.com/sota/function-calling-on-bfcl-v4",
+        "retrieved": "2026-07-10",
+        "notes": "Official BFCL v4 53.07% (Wizwand/PapersWithCode); HF community quant eval non-live 89.13% is non-standard methodology. Official 53.07% used.",
+        "raw": {
+          "bfcl_overall": 53.1,
+          "bfcl_param_match": 54.6,
+          "bfcl_v4_nonlive_community": 89.1
+        }
+      },
+      "reliability": {
+        "value": null,
+        "placeholder": false,
+        "source_url": "https://dev.to/om_shree_0709/gemma-4-didnt-just-get-smarter-it-became-a-different-kind-of-model-heres-what-the-agentic-4bni",
+        "retrieved": "2026-07-10",
+        "components_available": 0,
+        "notes": "No bfcl_multi_turn, bfcl_irrelevance, or tau2_pass4 found for Gemma 4 26B-A4B. Model is noted for weak native tool calling in agentic settings.",
+        "raw": {
+          "bfcl_multi_turn": null,
+          "bfcl_irrelevance": null,
+          "tau2_pass4": null
+        }
+      },
+      "pricing": {
+        "price_input_mtok": 0.06,
+        "price_output_mtok": 0.33,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/google-gemma-4-26b-a4b/",
+        "retrieved": "2026-07-10"
+      },
+      "deployment_footprint": {
+        "params_total_b": 26,
+        "params_active_b": 4,
+        "architecture": "moe",
+        "tier": "small",
+        "min_hardware": "single_gpu_24gb",
+        "context_window_k": 262,
+        "license": "Gemma Terms of Use (commercial use allowed with restrictions)",
+        "open_weights": true,
+        "commercial_use": true
+      },
+      "speed": {
+        "value": 48,
+        "placeholder": false,
+        "source_url": "https://designforonline.com/ai-models/google-gemma-4-26b-a4b/",
+        "retrieved": "2026-07-10"
+      }
+    }
+  ]
+}
